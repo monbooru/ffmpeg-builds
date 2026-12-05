@@ -8,7 +8,8 @@
 #
 # CORPUS_DIR   prebuilt corpus (default: ./corpus, generated on the fly
 #              via gencorpus.sh when absent)
-# RUNNER       prefix for every binary call (qemu-aarch64, wine)
+# RUNNER       prefix for every binary call (qemu-aarch64, wine, or
+#              qemu-x86_64 -cpu <model> to run on an older CPU)
 # SIZE_BUDGET  per-binary cap in bytes (default 20 MB)
 # GO           go binary for the stdlib decode check (default: go,
 #              skipped with a warning when missing)
@@ -214,7 +215,8 @@ for b in "$FF" "$FP"; do
   [ "$sz" -le "$SIZE_BUDGET" ] || bad "$(basename "$b") is $sz bytes, budget $SIZE_BUDGET"
 done
 
-if [ -z "$RUNNER" ] && [ -z "$EXE" ] && command -v ldd >/dev/null; then
+case "$RUNNER" in ''|qemu-x86_64*) native=1 ;; *) native=0 ;; esac
+if [ "$native" = 1 ] && [ -z "$EXE" ] && command -v ldd >/dev/null; then
   ldd "$FF" 2>&1 | grep -q 'not a dynamic executable\|statically linked' || bad "ffmpeg is dynamically linked"
 fi
 

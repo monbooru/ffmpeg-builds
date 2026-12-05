@@ -1,9 +1,10 @@
 name: Build
 
 # Builds the trimmed ffmpeg + ffprobe pair for the three targets the
-# monbooru bundles carry, runs the smoke suite against each (natively,
-# under qemu, under wine), and attaches the archives to a release on
-# tag push. Tags are v<ffmpeg version>-mb<rev>, matching versions.sh.
+# monbooru bundles carry, runs the smoke suite against each (under qemu,
+# the linux64 pair on a CPU without AVX2 or BMI, and under wine), and
+# attaches the archives to a release on tag push. Tags are
+# v<ffmpeg version>-mb<rev>, matching versions.sh.
 
 on:
   push:
@@ -16,14 +17,14 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
           - target: linux64
-            packages: ""
-            runner_prefix: ""
+            packages: qemu-user
+            runner_prefix: qemu-x86_64 -cpu Nehalem
           - target: linuxarm64
             packages: gcc-aarch64-linux-gnu g++-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user
             runner_prefix: qemu-aarch64
@@ -58,7 +59,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: startsWith(github.ref, 'refs/tags/')
     needs: build
     steps:
